@@ -4,15 +4,18 @@ Title: Win Ratios Under Longitudinal Static Treatment Regimes
 Version: 0.1.0.9000
 Authors@R: person("Mingyuan", "Kang", email = "mk2628369@outlook.com",
     role = c("aut", "cre"))
-Description: Direct weighted pairwise comparisons of prioritized outcomes
-    between two sustained treatment histories in fully observed data with
-    two binary treatment decisions.
+Description: Simulates two-stage observational data and estimates sequential
+    inverse probability weights for direct prioritized win ratio comparisons
+    between two sustained treatment histories.
 License: GPL-3
 URL: https://github.com/NtMU-GM/longWR
 BugReports: https://github.com/NtMU-GM/longWR/issues
 Encoding: UTF-8
+Imports:
+    stats
 Suggests:
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.0),
+    WeightIt,
     WINS
 Config/testthat/edition: 3
 RoxygenNote: 7.3.2

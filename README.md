@@ -4,25 +4,37 @@ longWR is an R package in development for estimating the marginal win ratio
 comparing always-treated (11) and never-treated (00) regimes with two binary
 treatment decisions.
 
-**Current status.** Phase 0 and Phase 1 are complete. The available estimator,
-`longwr_estimate()`, compares outcomes in the observed 11 and 00 groups using
-unit or caller-supplied subject weights. It prioritizes a lower binary adverse
-event and uses a higher numeric score to break ties. Sequential weight fitting
-and simulation are planned for Phase 2. The development plan covers the
-remaining validation and release milestones. See [SPEC.md](SPEC.md) and
-[DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
+**Current status.** Phases 0–2 are complete in this checkout.
+`longwr_simulate()` generates synthetic two-decision data with known
+treatment probabilities. `longwr_weights()` fits both treatment models on
+the full cohort. `longwr_estimate()` then compares the observed 11 and 00
+groups using those weights or unit weights. It prioritizes a lower binary
+adverse event and uses a higher numeric score to break ties. See the
+[SPEC.md](SPEC.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the
+identification assumptions and remaining validation milestones.
 
-## Install and run the example
+## Run the Phase 2 workflow
+
+Install this checkout using the local commands below, then run:
 
 ```r
-# Install remotes first if needed with install.packages("remotes")
-remotes::install_github("NtMU-GM/longWR")
 library(longWR)
-example(longwr_estimate)
+d <- longwr_simulate(n = 400, scenario = "feedback", seed = 42)
+w <- longwr_weights(d)
+w$history_counts
+w$status
+w$warnings
+longwr_estimate(d)
+longwr_estimate(d, w)
 ```
 
-The example uses custom column names and supplied weights. The expected win
-ratio is 4.
+Review the weight status, warnings, and stage summaries before interpreting
+the weighted result. A causal interpretation requires valid treatment
+probabilities, sequential exchangeability, consistency and positivity.
+The unit-weight comparison describes the observed adherers.
+
+The [published checkpoint](https://github.com/NtMU-GM/longWR/tree/ffd69850f28214ee8f83da37af7a6fe2623389a2)
+contains Phase 1. Its supplied-weight example returns a win ratio of 4.
 
 ## Local smoke test
 

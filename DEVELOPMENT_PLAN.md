@@ -37,6 +37,18 @@ with zero errors, zero warnings, and two notes covering CRAN incoming
 Both manuals and all 298 test expectations passed. Repeat the check on the
 release version and complete the planned cross-platform checks before release. Reproduction commands are in [AGENTIC_TUTORIAL.md](AGENTIC_TUTORIAL.md).
 
-Phase 2 is pending. Its first integration check should pass the sequential
-weight object's full-cohort IDs and cumulative weights into the Phase 1
-estimator and verify row-permutation invariance.
+## Phase 2 status · November 25, 2026
+
+Phase 2 is complete locally. The simulator implements the four specified
+scenarios and validates named coefficient overrides. Both logistic fits use
+the full cohort in temporal order. Individual stage and cumulative weights
+agree with WeightIt 1.6.0 across the four scenarios. The direct estimator
+accepts the weight object by ID, including with custom column mappings and
+permuted rows. The package tests and local benchmark are documented in
+[AGENTIC_TUTORIAL.md](AGENTIC_TUTORIAL.md). Phase 3 covers history-specific
+diagnostics, interventional truth and Monte Carlo validation.
+
+The Phase 2 source and installed suites each passed 428 expectations, with
+zero failures, test warnings, or skips. The macOS arm64 CRAN-style check
+reported zero errors, zero warnings, and the same two incoming and clock
+notes as Phase 1.

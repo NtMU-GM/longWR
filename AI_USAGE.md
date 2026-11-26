@@ -220,3 +220,43 @@ metadata uses the approved public maintainer address. The pre-existing remote
 history already contains an institutional author address. The source suite
 passed 298 expectations with zero failures, test warnings, or skips. R
 separately reported the testthat build-version warning documented above.
+
+### Phase 2 · November 25, 2026
+
+The maintainer requested the two-decision simulator and unstabilized
+sequential weights, verification against WeightIt, and a local commit.
+Codex (GPT-6.2-sol) read AGENTS.md, SPEC.md and DEVELOPMENT_PLAN.md.
+Independent student review of the implementation is pending.
+
+- Returned simulated rows in the existing wide schema with true assignment
+  probabilities and DGM metadata. The four named scenarios use the specified
+  coefficients. Custom lists override feedback coefficients. Explicit seeds
+  restore the caller's .Random.seed binding. The help describes the R
+  Box-Muller generator's separate cached draw.
+- Reused schema validation and the direct estimator's keyed-weight contract.
+  Fit both logistic models over the full cohort. Stored original-scale
+  inverse probabilities and cumulative weights. Fit problems and boundary
+  signals are recorded per stage. Rank-deficient or nonconverged stages
+  yield unusable weights. Near-boundary fits and realized probabilities
+  below 0.01 are flagged without truncation. When R 4.4.1's ordinary
+  inverse logit returned zero for a representable subnormal probability,
+  switched to evaluating the signed predictor with log.p and exponentiating.
+- Tested the simulator and weights separately, then reran the whole suite
+  after generating roxygen2 help. The source suite passed 428 expectations
+  with zero failures, test warnings, or skips. The local test runner
+  separately reported that testthat was built under R 4.4.3. Verified an
+  analytical cell-count example and the exact feedback draw order. Compared
+  the individual stage and cumulative weights to WeightIt 1.6.0 across
+  4,000 subjects. The largest relative cumulative discrepancy was 8.66e-15.
+  On a separate 400-row synthetic fixture, WINS 1.5.1 agreed with the fitted
+  sequential WR of 1.378178385642917 within 1e-10.
+- The tutorial records scenario history counts, observed-probability minima
+  and median timings of seven runs. At n = 10,000, simulation took about
+  2 ms and fitting took 12 ms with one baseline and one updated covariate on
+  this arm64 Mac. These timings cover simulation and fitting separately
+  and exclude the direct estimator.
+- Built the final source tarball after updating README.md and ran
+  R CMD check --as-cran on macOS arm64 with R 4.4.1. It passed all 428
+  installed expectations, examples, and both manuals. Result was 0 errors,
+  0 warnings, and 2 notes covering the new submission and development
+  version, and inability to verify the external clock.

@@ -158,3 +158,60 @@ categories retains small masses, and writing contributions at their original
 row indices preserves their order for the final sums. The live pair workspace
 grows with the two regime sizes. Cumulative allocations grow with the number
 of pairs as R creates and releases per-subject vectors.
+
+## Phase 2 · Simulate and fit sequential weights
+
+From an installed Phase 2 checkout, generate the same 1,000-subject fixture
+for each scenario. The simulator returns `q0` and `q1` for the observed
+assignments. The fitted versions are separate vectors in the weight object.
+
+```r
+library(longWR)
+for (s in c("randomized", "null", "feedback", "poor_overlap")) {
+  d <- longwr_simulate(1000, scenario = s, seed = 615)
+  w <- longwr_weights(d)
+  formulas <- list(A0 ~ L0, A1 ~ A0 + L0 + L1)
+  ref <- WeightIt::weightitMSM(formulas, data = d, method = "glm",
+                                stabilize = FALSE)
+  error <- max(abs(w$w / ref$weights - 1))
+  print(list(scenario = s, counts = w$history_counts,
+             min_true_q = min(d$q0, d$q1), relative_error = error))
+  stopifnot(error < 1e-8)
+}
+fit <- longwr_estimate(d, w)
+stopifnot(isTRUE(all.equal(fit, longwr_estimate(d[nrow(d):1, ], w))))
+```
+
+On R 4.4.1 and WeightIt 1.6.0, the largest relative discrepancies across
+subjects and scenarios were 8.55e-15 at stage 0, 8.00e-15 at stage 1,
+and 8.66e-15 for the product. Tests compare each stage with its own
+`WeightIt::weightit()` fit. A separate balanced-cell fixture has baseline
+assignment probabilities of 1/4 and 3/4 and updated assignment probabilities
+of 0.2, 0.5, 0.5 and 0.8 by A0 and L1. Its inverse probabilities and
+products can be calculated directly.
+
+| Scenario | 00 / 01 / 10 / 11 at seed 615 | Smallest true observed probability |
+| --- | --- | ---: |
+| randomized | 216 / 237 / 275 / 272 | 0.5 |
+| null | 281 / 232 / 202 / 285 | 0.06848 |
+| feedback | 281 / 232 / 150 / 337 | 0.04878 |
+| poor_overlap | 318 / 198 / 70 / 414 | 0.008898 |
+
+The poor-overlap fit recorded small observed probabilities and a maximum
+fitted cumulative weight of about 134.7. The DGM coefficients stayed at the
+specified values. In feedback, shifting both treatments from 0 to 1 shifts
+the marginal score mean by 0.7 and the adverse-event logit by −0.64 at
+fixed exogenous covariates and updated-covariate noise. These are model
+checks. Interventional win-ratio truth is a Phase 3 deliverable.
+
+Simulation takes linear time and space in the cohort size. For a stage
+with `p` design columns including its intercept, QR-based IRLS takes
+roughly `O(k n p^2)` time for `k` iterations when `n >= p`, with
+`O(n p)` working storage. The probability and weight calculations add
+linear time and space. The estimator retains its direct pairwise cost.
+
+For timing, pre-generate a feedback cohort, warm each operation, and
+use the median of seven `system.time(...)[["elapsed"]]` calls. On the
+audit Mac, simulation and fitting respectively took about 1 and 2 ms
+at 1,000 subjects and 2 and 12 ms at 10,000 subjects. These rounded local
+timings exclude pairwise estimation.
