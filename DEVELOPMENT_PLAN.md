@@ -65,3 +65,20 @@ diagnostics-only milestone.
 The Phase 3 source and installed suites each passed 526 expectations with
 zero failures, test warnings, or skips. The final macOS arm64 CRAN-style
 check had zero errors, zero warnings, and two external check notes.
+
+## Phase 4 status · November 25, 2026
+
+Monte Carlo validation is complete for the requested Phase 4 scope.
+The study used 500 replications in each of 16 scenario and size cells
+and preserved all 32,000 WRs. The two reference distributions each
+used one million independent pairs. The entire run, separate truth
+audit, five figures, summaries, and reproduction commands are in
+[the study directory](study/phase4/README.md).
+
+The final vignette, cross-platform checks, and release preparation
+remain pending. See the release gates in SPEC.md before advancing.
+
+The Phase 4 source and installed suites each passed 598 expectations.
+The macOS arm64 CRAN-style check reported zero errors, zero warnings,
+and two external check notes. A clean repeat of the full experiment
+reproduced the complete saved result.

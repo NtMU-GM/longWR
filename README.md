@@ -4,8 +4,7 @@ longWR is an R package in development for estimating the marginal win ratio
 comparing always-treated (11) and never-treated (00) regimes with two binary
 treatment decisions.
 
-**Current status.** Phases 0–3 are complete in this checkout. Phase 3 covers
-longitudinal weight diagnostics.
+**Current status.** Phases 0–4 are complete in this checkout.
 `longwr_simulate()` generates synthetic two-decision data with known
 treatment probabilities. `longwr_weights()` fits both treatment models on
 the full cohort. `longwr_estimate()` then compares the observed 11 and 00
@@ -48,6 +47,23 @@ full baseline cohort. Diagnostic cutoffs flag observations for inspection.
 
 The [published checkpoint](https://github.com/NtMU-GM/longWR/tree/ffd69850f28214ee8f83da37af7a6fe2623389a2)
 contains Phase 1. Its supplied-weight example returns a win ratio of 4.
+
+## Monte Carlo validation
+
+```r
+v <- longwr_validate(scenarios = "feedback", n = c(200, 500), reps = 5,
+                     truth_pairs = 10000, seed = 615)
+v$truth
+v$summary
+plot_longwr(v, "performance", metric = "bias")  # requires ggplot2
+```
+
+The validation compares unadjusted, oracle IPTW, sequential IPTW, and IPTW
+omitting L1 on the same cohorts. The final study used 500 cohorts in each
+of 16 scenario and sample-size cells and one million independent
+interventional pairs for each distinct reference distribution. The study
+directory contains the full replicate results, status counts, figures, and
+reproduction commands. See [Phase 4 study](study/phase4/README.md).
 
 ## Local smoke test
 

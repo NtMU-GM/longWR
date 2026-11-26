@@ -4,21 +4,27 @@
 \alias{plot_longwr}
 \title{Plot longitudinal weight diagnostics}
 \usage{
-plot_longwr(object, view = c("balance", "overlap", "weights", "performance"))
+plot_longwr(
+  object,
+  view = c("balance", "overlap", "weights", "performance"),
+  metric = c("bias", "rmse", "distribution", "ess_error", "failures")
+)
 }
 \arguments{
-\item{object}{A result from \code{\link[=longwr_diagnostics]{longwr_diagnostics()}}.}
+\item{object}{A result from \code{\link[=longwr_diagnostics]{longwr_diagnostics()}} or \code{\link[=longwr_validate]{longwr_validate()}}.}
 
-\item{view}{One of \code{"balance"}, \code{"overlap"}, or \code{"weights"}.
-\code{"performance"} is reserved for simulation validation and currently
-raises an error.}
+\item{view}{One of \code{"balance"}, \code{"overlap"}, \code{"weights"}, or \code{"performance"}.}
+
+\item{metric}{For the performance view, one of \code{"bias"}, \code{"rmse"},
+\code{"distribution"}, \code{"ess_error"}, or \code{"failures"}.}
 }
 \value{
 Invisibly returns \code{object} after drawing the selected view.
 }
 \description{
-Draw a balance, overlap, or weight-distribution view from the tables in
-a \code{\link[=longwr_diagnostics]{longwr_diagnostics()}} result using base graphics.
+Draw a balance, overlap, or weight-distribution view from a
+\code{\link[=longwr_diagnostics]{longwr_diagnostics()}} result using base graphics, or draw simulation
+performance from a \code{\link[=longwr_validate]{longwr_validate()}} result using ggplot2.
 }
 \details{
 Balance panels show signed SMD by weighting scheme for the
@@ -30,6 +36,10 @@ interquartile range, and median of the valid values. The weight view
 uses the same interval marks at \code{log(1 + weight)} and a dashed
 line for the descriptive weight cutoff when it falls in the displayed
 range. Labels identify the stage and history. All views are descriptive.
+Bias bars are approximate 95\% Monte Carlo intervals conditional on the
+reference. Distribution boxes show simulation variability across usable
+positive WRs. The ESS view shows absolute log WR error versus the smaller
+regime ESS. Failure and boundary rates use all requested replications.
 }
 \examples{
 d <- longwr_simulate(100, seed = 42)

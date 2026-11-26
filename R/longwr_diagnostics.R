@@ -19,22 +19,24 @@ diagnostic_weight_group <- function(w) {
   list(status = status, valid = valid, n_positive = n_positive, scaled = scaled)
 }
 
+# An invalid or zero-mass group has no ESS, even if its finite subset
+# has a well-defined weight distribution.
+diagnostic_ess <- function(group) {
+  if (group$status != "ok") return(NA_real_)
+  x <- group$scaled
+  min(group$n_positive, sum(x)^2 / sum(x^2))
+}
+
 diagnostic_weight_summary <- function(w, measure, stage, history, threshold) {
   group <- diagnostic_weight_group(w)
   usable <- w[group$valid]
-  # ESS is undefined when the group has invalid weights, even if a finite
-  # subset has a well-defined distribution.
-  ess <- if (group$status == "ok") {
-    x <- group$scaled
-    min(group$n_positive, sum(x)^2 / sum(x^2))
-  } else NA_real_
   n_above <- sum(usable > threshold)
   data.frame(stage = stage, weighting = measure, history = history, n = length(w),
              n_valid = length(usable), n_invalid = sum(!group$valid),
              n_positive = group$n_positive, diagnostic_quantiles(usable),
              n_above = n_above,
              fraction_above = if (length(usable)) n_above / length(usable) else NA_real_,
-             ess = ess, status = group$status)
+             ess = diagnostic_ess(group), status = group$status)
 }
 
 diagnostic_overlap <- function(q, e, stage, stratum, treatment, threshold) {

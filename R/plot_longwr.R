@@ -60,13 +60,14 @@ plot_diagnostic_balance <- function(balance) {
 
 #' Plot longitudinal weight diagnostics
 #'
-#' Draw a balance, overlap, or weight-distribution view from the tables in
-#' a [longwr_diagnostics()] result using base graphics.
+#' Draw a balance, overlap, or weight-distribution view from a
+#' [longwr_diagnostics()] result using base graphics, or draw simulation
+#' performance from a [longwr_validate()] result using ggplot2.
 #'
-#' @param object A result from [longwr_diagnostics()].
-#' @param view One of `"balance"`, `"overlap"`, or `"weights"`.
-#'   `"performance"` is reserved for simulation validation and currently
-#'   raises an error.
+#' @param object A result from [longwr_diagnostics()] or [longwr_validate()].
+#' @param view One of `"balance"`, `"overlap"`, `"weights"`, or `"performance"`.
+#' @param metric For the performance view, one of `"bias"`, `"rmse"`,
+#'   `"distribution"`, `"ess_error"`, or `"failures"`.
 #' @details Balance panels show signed SMD by weighting scheme for the
 #'   first decision, the second decision within each A0 history, and
 #'   the final baseline comparison. Unavailable SMDs are counted in each
@@ -76,15 +77,23 @@ plot_diagnostic_balance <- function(balance) {
 #'   uses the same interval marks at `log(1 + weight)` and a dashed
 #'   line for the descriptive weight cutoff when it falls in the displayed
 #'   range. Labels identify the stage and history. All views are descriptive.
+#'   Bias bars are approximate 95% Monte Carlo intervals conditional on the
+#'   reference. Distribution boxes show simulation variability across usable
+#'   positive WRs. The ESS view shows absolute log WR error versus the smaller
+#'   regime ESS. Failure and boundary rates use all requested replications.
 #' @return Invisibly returns `object` after drawing the selected view.
 #' @examples
 #' d <- longwr_simulate(100, seed = 42)
 #' plot_longwr(longwr_diagnostics(d, longwr_weights(d)), view = "overlap")
 #' @md
 #' @export
-plot_longwr <- function(object, view = c("balance", "overlap", "weights", "performance")) {
+plot_longwr <- function(object, view = c("balance", "overlap", "weights", "performance"),
+                        metric = c("bias", "rmse", "distribution", "ess_error", "failures")) {
   view <- match.arg(view)
-  if (view == "performance") stop("The performance view requires simulation validation.")
+  if (view == "performance") {
+    print(validation_plot(object, match.arg(metric)))
+    return(invisible(object))
+  }
   if (!inherits(object, "longwr_diagnostics") || !is.list(object))
     stop("object must be a longwr_diagnostics result.")
   field <- switch(view, balance = "balance", overlap = "overlap", weights = "weight_summary")

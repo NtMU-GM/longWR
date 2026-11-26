@@ -135,6 +135,16 @@ longwr_weights <- function(data, id = "id", treatment = c("A0", "A1"),
   w <- r0 * r1
   counts <- count_histories(history_code(d))
   missing <- names(counts)[counts == 0]
+  meta <- weight_fit_metadata(models, w, missing, threshold)
+  structure(list(id = d$id, q0 = stage0$q, q1 = stage1$q, r0 = r0, r1 = r1, w = w,
+                 e0 = stage0$e, e1 = stage1$e, models = models, history_counts = counts, missing_histories = missing,
+                 probability_threshold = threshold, warnings = meta$warnings,
+                 status = meta$status, reason = meta$reason), class = "longwr_weights")
+}
+
+
+# Keep fit warnings and failure precedence identical for both fitted models.
+weight_fit_metadata <- function(models, w, missing, threshold) {
   messages <- character()
   for (stage in names(models)) {
     model <- models[[stage]]
@@ -164,8 +174,5 @@ longwr_weights <- function(data, id = "id", treatment = c("A0", "A1"),
     reason <- messages[1L]
   }
 
-  structure(list(id = d$id, q0 = stage0$q, q1 = stage1$q, r0 = r0, r1 = r1, w = w,
-                 e0 = stage0$e, e1 = stage1$e, models = models, history_counts = counts, missing_histories = missing,
-                 probability_threshold = threshold, warnings = messages,
-                 status = status, reason = reason), class = "longwr_weights")
+  list(status = status, reason = reason, warnings = messages)
 }

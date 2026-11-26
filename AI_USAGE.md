@@ -298,3 +298,52 @@ review of the new implementation is pending.
   that testthat was built under R 4.4.3. The final macOS arm64 check with
   R 4.4.1 passed the examples and both manuals, with zero errors, zero
   warnings, and two notes for CRAN incoming and external clock verification.
+
+### Phase 4 · Monte Carlo statistical validation · November 25, 2026
+
+The maintainer requested independent interventional truth and a full
+Monte Carlo study before release work. Codex (GPT-6.2-sol) read AGENTS.md,
+SPEC.md, and DEVELOPMENT_PLAN.md. Independent student review of this
+implementation is pending.
+
+- Factored the structural covariate and endpoint equations into shared
+  helpers. The simulator's fixed-seed draw-order test still passes.
+  Interventional outcomes use independent draws for 11 and 00. The
+  analytical null sets reference WR to 1, and the empirical null draw
+  independently checks the result. Identical interventional distributions
+  share truth. The RNG uses distinct substreams for reference groups and
+  a separate stream for observed cohorts.
+- Reused each observed cohort for the four estimators. The two fitted
+  methods share the stage-0 fit. The separate omit-L1 fit changes only
+  stage 1. Kept fit and estimate statuses in the raw records and used
+  explicit denominators for finite and log-scale metrics.
+- The first pilot install lacked the regenerated export. Regenerated the
+  namespace and help, then the 160-cohort pilot ran in 4.037 s. Its Rprof
+  sample attributed about 88% of time to the direct estimator, and Rprofmem
+  counted 286.8 MiB of cumulative allocation on one 3,000-subject
+  poor-overlap cohort. The sandbox blocked a system query from macOS
+  time, so collected full process resources through an approved command.
+- Estimated shared reference WR 1.748212 (MCSE 0.003634). The empirical
+  null WR was 0.997755 against exact WR 1. The independent audit integrated
+  the endpoint draws conditionally on fresh covariate pairs and agreed.
+  The study kept all 32,000 requested estimates, all positive and finite.
+  Poor overlap at 200 subjects showed lower raw-WR RMSE for omit-L1 than
+  sequential weighting, alongside larger bias and worse log-WR RMSE.
+- Generated and visually inspected all five 300 dpi plots. Fixed ggplot2
+  warnings from attaching unused manual scales. The first CRAN-style
+  check caught a non-ASCII plot label and an unused utils entry. Escaped
+  the label and removed the redundant Imports entry before a fresh check.
+- An edit to the study runner while the first full process was reading
+  the script caused a parse error after saving the full study. Started
+  a fresh run with the finalized script and saved the first study separately
+  for exact comparison.
+- The clean full rerun exited successfully and reproduced the whole
+  first study object exactly. It took 195.864 s in R and 196.59 s
+  wall clock including startup and output. Maximum resident set size
+  was 588,693,504 bytes. Independently recomputed performance metrics
+  for all 64 cells from the raw replicate records.
+- Source and installed suites each passed 598 expectations with zero
+  failures, test warnings, or skips. The source runner separately
+  warned about the testthat build version under R 4.4.1. The final
+  macOS arm64 R CMD check --as-cran had zero errors, zero warnings,
+  and two notes for CRAN incoming and external clock verification.

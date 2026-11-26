@@ -7,15 +7,19 @@ Authors@R: person("Mingyuan", "Kang", email = "mk2628369@outlook.com",
 Description: Simulates two-stage observational data and estimates sequential
     inverse probability weights for direct prioritized win ratio comparisons
     between two sustained treatment histories. Reports history-specific
-    diagnostics for treatment overlap, weights, and covariate balance.
+    diagnostics for treatment overlap, weights, and covariate balance, and
+    validates estimates with Monte Carlo simulation.
 License: GPL-3
 URL: https://github.com/NtMU-GM/longWR
 BugReports: https://github.com/NtMU-GM/longWR/issues
 Encoding: UTF-8
 Imports:
     graphics,
+    grid,
+    parallel,
     stats
 Suggests:
+    ggplot2,
     testthat (>= 3.2.0),
     WeightIt,
     WINS

@@ -265,3 +265,48 @@ and pairwise estimation. On R 4.4.1 for macOS arm64, seven warmed feedback
 calls gave median diagnostic times of 16, 23, and 120 ms at 1,000, 10,000,
 and 100,000 subjects. Fit the weights once before timing
 `system.time(longwr_diagnostics(d, w))[["elapsed"]]`.
+
+## Phase 4 · Validate against independent interventional outcomes
+
+Use `longwr_validate()` for small checks and the study script for the
+full experiment. The validator draws each observed cohort once and fits
+three treatment models. The full and omit-L1 estimators share the first
+fit, and the latter refits only A1 on A0 and L0. Oracle weights are
+`(1/q0) * (1/q1)` from the simulated assignment mechanism. The four WRs
+use the same direct estimator.
+
+```r
+v <- longwr_validate(c("feedback", "null"), n = c(100, 200), reps = 5,
+                     truth_pairs = 1000, seed = 615)
+v$truth
+v$truth_map
+v$status_counts
+v$summary[c("scenario", "n", "estimator", "n_valid", "n_log", "bias", "bias_mcse")]
+plot_longwr(v, "performance", "bias")
+```
+
+The full study used one million independent 11/00 pairs per unique
+outcome distribution and 500 replications at each of 200, 500, 1,000,
+and 3,000 subjects in each of four scenarios. The randomized, feedback
+and poor-overlap scenarios share an outcome distribution under the
+interventions. They share WR 1.748212 with Monte Carlo SE 0.003634
+from the reference draws. The exact null WR is 1. Its empirical
+check gave 0.997755. The reference calculations and the observed
+replications use separate RNG streams. The study directory includes
+the raw estimates, configuration, runtime, summaries and figures.
+See [Phase 4 study](study/phase4/README.md).
+
+Check `n_valid` before interpreting finite-WR statistics and `n_log`
+for the positive log-WR subset. Failure and boundary rates use the
+full number requested. Bias bars show Monte Carlo SE conditional
+on the estimated reference. The distribution plot describes the
+variability of individual estimates. The reference table separately
+reports its own Monte Carlo SE.
+
+Reference generation takes O(M) time per distinct distribution with
+batches of at most 50,000 pairs. Each observed cohort uses O(n)
+simulation work, the existing QR-based logistic fits, and four direct
+pairwise comparisons of order O(n11 × n00) each. The pilot attributed
+about 88% of sampled time to the direct estimator. Only one cohort is
+kept at a time, along with a growing fixed-width result table. The
+study, images, and results are excluded from the package archive.

@@ -1,0 +1,17 @@
+   user  system elapsed
+  3.666   0.368   4.037
+Conservative projected seconds: 201.85
+                     total.time total.pct self.time self.pct
+"longwr_validate"         2.670    100.00     0.000     0.00
+"cbind"                   2.640     98.88     0.000     0.00
+"validation_cohort"       2.610     97.75     0.000     0.00
+"doTryCatch"              2.605     97.57     0.000     0.00
+"tryCatch"                2.605     97.57     0.000     0.00
+"tryCatchList"            2.605     97.57     0.000     0.00
+"tryCatchOne"             2.605     97.57     0.000     0.00
+"longwr_estimate"         2.340     87.64     1.150    43.07
+"log_mass"                1.140     42.70     1.125    42.13
+"validation_weights"      0.240      8.99     0.000     0.00
+"eval"                    0.235      8.80     0.000     0.00
+"fit_weight_stage"        0.230      8.61     0.005     0.19
+Cumulative allocated MiB, one 3000-subject cohort: 286.8205

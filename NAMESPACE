@@ -3,5 +3,6 @@
 export(longwr_diagnostics)
 export(longwr_estimate)
 export(longwr_simulate)
+export(longwr_validate)
 export(longwr_weights)
 export(plot_longwr)
