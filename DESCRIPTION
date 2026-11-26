@@ -6,12 +6,14 @@ Authors@R: person("Mingyuan", "Kang", email = "mk2628369@outlook.com",
     role = c("aut", "cre"))
 Description: Simulates two-stage observational data and estimates sequential
     inverse probability weights for direct prioritized win ratio comparisons
-    between two sustained treatment histories.
+    between two sustained treatment histories. Reports history-specific
+    diagnostics for treatment overlap, weights, and covariate balance.
 License: GPL-3
 URL: https://github.com/NtMU-GM/longWR
 BugReports: https://github.com/NtMU-GM/longWR/issues
 Encoding: UTF-8
 Imports:
+    graphics,
     stats
 Suggests:
     testthat (>= 3.2.0),

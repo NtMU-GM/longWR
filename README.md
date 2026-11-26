@@ -4,7 +4,8 @@ longWR is an R package in development for estimating the marginal win ratio
 comparing always-treated (11) and never-treated (00) regimes with two binary
 treatment decisions.
 
-**Current status.** Phases 0–2 are complete in this checkout.
+**Current status.** Phases 0–3 are complete in this checkout. Phase 3 covers
+longitudinal weight diagnostics.
 `longwr_simulate()` generates synthetic two-decision data with known
 treatment probabilities. `longwr_weights()` fits both treatment models on
 the full cohort. `longwr_estimate()` then compares the observed 11 and 00
@@ -13,7 +14,7 @@ adverse event and uses a higher numeric score to break ties. See the
 [SPEC.md](SPEC.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the
 identification assumptions and remaining validation milestones.
 
-## Run the Phase 2 workflow
+## Run the longitudinal analysis
 
 Install this checkout using the local commands below, then run:
 
@@ -26,12 +27,24 @@ w$status
 w$warnings
 longwr_estimate(d)
 longwr_estimate(d, w)
+
+dg <- longwr_diagnostics(d, w)
+dg$history_counts
+subset(dg$weight_summary, weighting == "w")
+dg$flags
+plot_longwr(dg, view = "balance")
+plot_longwr(dg, view = "overlap")
+plot_longwr(dg, view = "weights")
 ```
 
 Review the weight status, warnings, and stage summaries before interpreting
 the weighted result. A causal interpretation requires valid treatment
 probabilities, sequential exchangeability, consistency and positivity.
-The unit-weight comparison describes the observed adherers.
+The unit-weight comparison describes the observed adherers. Balance is
+assessed at each treatment decision and, at the second decision, separately
+within each prior treatment group. The final 11 versus 00 comparison
+assesses baseline covariates and reports each group's difference from the
+full baseline cohort. Diagnostic cutoffs flag observations for inspection.
 
 The [published checkpoint](https://github.com/NtMU-GM/longWR/tree/ffd69850f28214ee8f83da37af7a6fe2623389a2)
 contains Phase 1. Its supplied-weight example returns a win ratio of 4.

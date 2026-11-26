@@ -8,11 +8,11 @@ fit_weight_stage <- function(formula, data, threshold) {
                   rank_deficient = NA, near_boundary = NA_integer_,
                   small_observed = NA_integer_, warnings = character(),
                   status = "ok", reason = NA_character_)
-  q <- rep(NA_real_, length(treatment))
+  e <- q <- rep(NA_real_, length(treatment))
   if (!any(treatment == 0) || !any(treatment == 1)) {
     summary$status <- "empty_decision_arm"
     summary$reason <- "Both treatment levels are required."
-    return(list(q = q, model = summary))
+    return(list(q = q, e = e, model = summary))
   }
   fit <- tryCatch(
     withCallingHandlers(
@@ -27,7 +27,7 @@ fit_weight_stage <- function(formula, data, threshold) {
   if (inherits(fit, "error")) {
     summary$status <- "fit_error"
     summary$reason <- conditionMessage(fit)
-    return(list(q = q, model = summary))
+    return(list(q = q, e = e, model = summary))
   }
 
   logit <- unname(fit$linear.predictors)
@@ -50,10 +50,14 @@ fit_weight_stage <- function(formula, data, threshold) {
     summary$status <- "nonfinite_fit"
     summary$reason <- "The treatment model returned nonfinite predictions or coefficients."
   } else {
-    q <- observed_probability(treatment, logit)
+    e <- observed_probability(1, logit)
+    q <- e
+    zero <- treatment == 0
+    # Evaluate the complementary tail directly for realized zero assignments.
+    q[zero] <- observed_probability(0, logit[zero])
     summary$small_observed <- sum(q < threshold)
   }
-  list(q = q, model = summary)
+  list(q = q, e = e, model = summary)
 }
 
 #' Estimate unstabilized sequential inverse probability weights
@@ -88,7 +92,9 @@ fit_weight_stage <- function(formula, data, threshold) {
 #' @param outcomes Two column names in priority order for binary adverse
 #'   event and numeric score measured after A1. Mapped columns must be distinct.
 #' @return A list of class `longwr_weights`. Vectors `id`, `q0`, `q1`,
-#'   `r0`, `r1`, and `w` follow input row order. An unusable stage returns
+#'   `r0`, `r1`, and `w` follow input row order. Vectors `e0` and `e1`
+#'   give the fitted probabilities of treatment 1 at the respective stages.
+#'   An unusable stage returns
 #'   NA probabilities and stage weights, so cumulative weights also become
 #'   unusable. `models` holds the A0 and A1 summaries, each containing
 #'   `formula` in canonical column names, `n` fitted observations
@@ -127,8 +133,7 @@ longwr_weights <- function(data, id = "id", treatment = c("A0", "A1"),
   r0 <- 1 / stage0$q
   r1 <- 1 / stage1$q
   w <- r0 * r1
-  counts <- tabulate(1 + 2 * d$A0 + d$A1, nbins = 4L)
-  names(counts) <- c("00", "01", "10", "11")
+  counts <- count_histories(history_code(d))
   missing <- names(counts)[counts == 0]
   messages <- character()
   for (stage in names(models)) {
@@ -160,7 +165,7 @@ longwr_weights <- function(data, id = "id", treatment = c("A0", "A1"),
   }
 
   structure(list(id = d$id, q0 = stage0$q, q1 = stage1$q, r0 = r0, r1 = r1, w = w,
-                 models = models, history_counts = counts, missing_histories = missing,
+                 e0 = stage0$e, e1 = stage1$e, models = models, history_counts = counts, missing_histories = missing,
                  probability_threshold = threshold, warnings = messages,
                  status = status, reason = reason), class = "longwr_weights")
 }

@@ -260,3 +260,41 @@ Independent student review of the implementation is pending.
   installed expectations, examples, and both manuals. Result was 0 errors,
   0 warnings, and 2 notes covering the new submission and development
   version, and inability to verify the external clock.
+
+### Phase 3 · Longitudinal weight diagnostics · November 25, 2026
+
+The maintainer requested the Section 5 diagnostics and three descriptive
+plot views, with hand verification and a local commit. Codex (GPT-6.2-sol)
+read AGENTS.md, SPEC.md, and DEVELOPMENT_PLAN.md. Independent student
+review of the new implementation is pending.
+
+- Reused the schema and factored out the existing keyed weight alignment
+  and chronological history counts. The first test run caught a stale
+  reference to the moved ID vector and a changed error-message match.
+  Fixed both and reran the unchanged Phase 0–2 suite successfully.
+- Added fitted treatment-one probabilities to new weight objects. Earlier
+  objects reconstruct scores from the realized probabilities and report
+  that source. This preserves tiny fitted scores for newer objects when
+  realized probabilities round to one.
+- Used the square root of the mean of the two unweighted sample variances
+  as the fixed SMD denominator for each comparison. Group means and ESS
+  use scaled weights. Invalid groups retain labelled descriptive rows.
+  Failed fits retain the crude and available stage-specific comparisons,
+  while their model warnings and failure reasons are exposed in the result.
+- Verified history-specific SMDs and ESS by hand, including ESS 25/13 in
+  history 00. Compared regime ESS independently with WeightIt 1.6.0 in all
+  four scenarios. Existing WeightIt and WINS checks still passed. Exercised
+  empty, singleton and zero-variance groups, failed models, extreme weights
+  and ID permutations. The tutorial records the four scenario results and
+  median elapsed times of 16, 23 and 120 ms at 1,000, 10,000 and 100,000 rows.
+- Rendered and inspected all three views. The local Cairo device could
+  not load its X11 libraries, so PDF rendering and rasterized previews
+  were used for inspection. A fallback Rplots.pdf appeared in the first
+  archive and triggered a top-level-file NOTE. Moved it to temporary
+  storage, excluded that generated filename from Git and R builds, and
+  rebuilt the source archive. The checked-in tests use a null PDF device.
+- The source and installed suites each passed 526 expectations with zero
+  failures, test warnings, or skips. The source run separately warned
+  that testthat was built under R 4.4.3. The final macOS arm64 check with
+  R 4.4.1 passed the examples and both manuals, with zero errors, zero
+  warnings, and two notes for CRAN incoming and external clock verification.

@@ -54,3 +54,4 @@ rsconnect/
 .r-library/
 /longWR.Rcheck/
 /longWR_*.tar.gz
+/Rplots.pdf

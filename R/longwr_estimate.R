@@ -3,20 +3,9 @@
 aligned_weights <- function(weights, ids) {
   if (is.null(weights)) return(rep(1, length(ids)))
   if (inherits(weights, "longwr_weights")) {
-    if (!is.list(weights) || sum(names(weights) %in% "id") != 1L ||
-        sum(names(weights) %in% "w") != 1L)
-      stop("A longwr_weights object must contain exactly one id and w field each.")
-    keys <- validate_ids(weights[["id"]])
-    if (is.numeric(ids) != is.numeric(keys)) {
-      numeric_ids <- if (is.numeric(ids)) ids else keys
-      if (any(as.numeric(as.character(numeric_ids)) != numeric_ids))
-        stop("Mixed numeric and character IDs require lossless text labels.")
-    }
-    index <- match(ids, keys)
-    if (length(keys) != length(ids) || anyNA(index) || anyDuplicated(index))
-      stop("Weight object IDs must match all data IDs exactly once.")
+    index <- weight_object_index(weights, ids, "w")
     w <- weights[["w"]]
-    if (!plain_number(w) || length(w) != length(keys))
+    if (!plain_number(w) || length(w) != length(ids))
       stop("Expected one numeric weight per weight object ID.")
     return(unname(w[index]))
   }
@@ -123,8 +112,7 @@ longwr_estimate <- function(data, weights = NULL, id = "id", treatment = c("A0",
   w <- aligned_weights(weights, d$id)
   treated <- which(d$A0 == 1 & d$A1 == 1)
   control <- which(d$A0 == 0 & d$A1 == 0)
-  counts <- tabulate(1 + 2 * d$A0 + d$A1, nbins = 4)
-  names(counts) <- c("00", "01", "10", "11")
+  counts <- count_histories(history_code(d))
   result <- list(wr = NA_real_, p_win = NA_real_, p_loss = NA_real_, p_tie = NA_real_,
                  n_11 = length(treated), n_00 = length(control),
                  n_pairs = as.double(length(treated)) * length(control),

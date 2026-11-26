@@ -31,7 +31,9 @@ event and numeric score measured after A1. Mapped columns must be distinct.}
 }
 \value{
 A list of class \code{longwr_weights}. Vectors \code{id}, \code{q0}, \code{q1},
-\code{r0}, \code{r1}, and \code{w} follow input row order. An unusable stage returns
+\code{r0}, \code{r1}, and \code{w} follow input row order. Vectors \code{e0} and \code{e1}
+give the fitted probabilities of treatment 1 at the respective stages.
+An unusable stage returns
 NA probabilities and stage weights, so cumulative weights also become
 unusable. \code{models} holds the A0 and A1 summaries, each containing
 \code{formula} in canonical column names, \code{n} fitted observations

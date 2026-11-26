@@ -10,8 +10,8 @@ the 11 versus 00 estimand, scope, and release gates.
 | 0. Environment and scaffold | Nov 22 | Inspect R, Git, and development packages. Resolve missing dependencies and verify the namespaces. Initialize local Git, package metadata, documentation, and a testthat harness. Install and load the scaffold in a fresh R process and run the smoke test. |
 | 1. Data contract and direct estimator | Nov 24–30 | Validate mapped columns, IDs, independent subject rows as a documented input assumption, and required values. Test the direct prioritized comparison with the hand-worked WR of 4 and normalized masses of 12/21, 3/21, and 6/21. Cover ties, zero win or loss, absent regimes, invalid weights, scaling, row order and ID alignment, and large weights. Return the specified statuses and regime and pair counts. |
 | 2. Simulator and sequential weights | Nov 24–30 | Generate reproducible synthetic data and known observed-treatment probabilities for all specified scenarios. Fit both logistic models over all histories, reconstruct stage and cumulative weights, and preserve ID alignment. Exercise all four histories in a working example with custom column mappings. Test model diagnostics, including warning and failure paths. |
-| 3. Reference checks, diagnostics, and simulation validation | Dec 1–7 | Compare same-data stage and product weights with WeightIt and selected-regime point estimates with WINS using documented conventions and tolerances. Verify history-specific balance and overlap, SMD and ESS arithmetic, and descriptive plots. Generate truth under independent interventional draws, verify the analytic null and shared truth where applicable, and report estimator performance, Monte Carlo precision, failures, and denominators for all scenarios. |
-| 4. Documentation and reproducible study | Dec 8–13 | Document the six public functions, assumptions and estimand, custom-mapping example, and end-to-end vignette with the manual WeightIt and WINS workflow. Record scenario settings, seeds, versions, and runtimes for the final study. Verify examples, installation, testthat, and package checks across supported platforms. |
+| 3. Longitudinal weight diagnostics | Dec 1–7 | Verify history and overlap tables, SMD and ESS arithmetic, final-regime baseline comparisons, failed-fit and invalid-weight handling, and the balance, overlap, and weights views. |
+| 4. Simulation validation, documentation, and reproducible study | Dec 8–13 | Generate independent interventional truth, verify the analytic null and shared truth where applicable, and report estimator performance, Monte Carlo precision, failures, and denominators. Document the six public functions, assumptions, and estimand. Include a custom-mapping example and an end-to-end vignette with the manual WeightIt and WINS workflow. Record scenario settings, seeds, versions, and runtimes for the final study. Verify examples, installation, testthat, and package checks across supported platforms. |
 | 5. Release readiness | Dec 14–17 | Confirm package name availability, current CRAN policies, approved attribution, a real maintainer email, and the license. Build the source tarball and run `R CMD check --as-cran` with no unexpected errors or warnings. Document check results and outstanding notes. Prepare final deliverables and the 5–10 minute video. Publish or submit only with explicit approval. |
 
 The checkpoint is due Nov 23 at 11:59 p.m. Eastern and calls for actual repository
@@ -45,10 +45,23 @@ the full cohort in temporal order. Individual stage and cumulative weights
 agree with WeightIt 1.6.0 across the four scenarios. The direct estimator
 accepts the weight object by ID, including with custom column mappings and
 permuted rows. The package tests and local benchmark are documented in
-[AGENTIC_TUTORIAL.md](AGENTIC_TUTORIAL.md). Phase 3 covers history-specific
-diagnostics, interventional truth and Monte Carlo validation.
+[AGENTIC_TUTORIAL.md](AGENTIC_TUTORIAL.md). Phase 3 covers history-specific diagnostics.
 
 The Phase 2 source and installed suites each passed 428 expectations, with
 zero failures, test warnings, or skips. The macOS arm64 CRAN-style check
 reported zero errors, zero warnings, and the same two incoming and clock
 notes as Phase 1.
+
+
+## Phase 3 status · November 25, 2026
+
+Local diagnostics report counts, overlap, weights and ESS, scoped balance,
+and fit and data flags. Hand calculations cover both conditional balance
+strata and final 11/00 ESS. All three views are available. Scenario checks
+and timings are in AGENTIC_TUTORIAL.md. The Phase 4 entry carries forward
+interventional truth and Monte Carlo validation, as directed for this
+diagnostics-only milestone.
+
+The Phase 3 source and installed suites each passed 526 expectations with
+zero failures, test warnings, or skips. The final macOS arm64 CRAN-style
+check had zero errors, zero warnings, and two external check notes.

@@ -215,3 +215,53 @@ use the median of seven `system.time(...)[["elapsed"]]` calls. On the
 audit Mac, simulation and fitting respectively took about 1 and 2 ms
 at 1,000 subjects and 2 and 12 ms at 10,000 subjects. These rounded local
 timings exclude pairwise estimation.
+
+## Phase 3 · Inspect overlap, weights, and balance
+
+Run these commands against a locally installed Phase 3 checkout. Each row
+below describes one simulated cohort with 1,000 subjects and seed 615.
+
+```r
+library(longWR)
+for (scenario in c("randomized", "null", "feedback", "poor_overlap")) {
+  d <- longwr_simulate(1000, scenario, seed = 615)
+  w <- longwr_weights(d)
+  dg <- longwr_diagnostics(d, w)
+  print(list(scenario = scenario,
+             histories = dg$history_counts,
+             stage1 = subset(dg$overlap, stage == "t1" & stratum == "all"),
+             cumulative = subset(dg$weight_summary, weighting == "w"),
+             final = subset(dg$balance, stage == "final")))
+}
+for (view in c("balance", "overlap", "weights")) plot_longwr(dg, view)
+```
+
+| Scenario | Counts 00 / 01 / 10 / 11 | Min fitted q1 | ESS 00 / 11 | Weights over 10 | Final L0 SMD, unit → cumulative |
+| --- | --- | ---: | ---: | ---: | ---: |
+| randomized | 216 / 237 / 275 / 272 | 0.4212 | 215.3 / 271.3 | 0 | 0.085 → −0.007 |
+| null | 281 / 232 / 202 / 285 | 0.0901 | 193.1 / 174.2 | 26 | 1.060 → 0.044 |
+| feedback | 281 / 232 / 150 / 337 | 0.0553 | 188.6 / 240.9 | 31 | 1.003 → 0.071 |
+| poor_overlap | 318 / 198 / 70 / 414 | 0.0096 | 31.9 / 170.9 | 60 | 1.765 → −0.022 |
+
+The poor-overlap cohort had one fitted stage-1 realized probability below
+0.01 and a maximum cumulative weight of 134.7. Its final L0 SMD was close
+to zero, while its 00 ESS was only about 32 for 318 observed subjects.
+In the feedback cohort the cumulative-weighted L1 mean was 0.596 higher
+in 11 than in 00. L1 can respond to A0, so the final balance table uses
+baseline covariates. These are descriptive results for the stated seed.
+
+The hand-worked fixture gives cumulative weights 2 and 3 for history 00,
+so its ESS is (2 + 3)^2 / (2^2 + 3^2) = 25/13. Within A0=0, the L0
+pooled unweighted SD is sqrt(2). The A1=1 minus A1=0 mean differences
+are 2, 1.5 and 2.3 under unit, stage-0 and cumulative weights, respectively.
+Divide each by the same sqrt(2). The test suite covers the A0=1 stratum
+separately and checks the full-cohort baseline reference.
+
+With n subjects and p mapped covariates, balance scans the required
+columns in O(np) time, and quantile summaries add at most O(n log n)
+under a full-sort bound. The code uses O(n) row and weight workspace
+beyond the validated data and output. This excludes treatment fitting
+and pairwise estimation. On R 4.4.1 for macOS arm64, seven warmed feedback
+calls gave median diagnostic times of 16, 23, and 120 ms at 1,000, 10,000,
+and 100,000 subjects. Fit the weights once before timing
+`system.time(longwr_diagnostics(d, w))[["elapsed"]]`.

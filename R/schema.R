@@ -50,3 +50,30 @@ validate_schema <- function(data, id = "id", treatment = c("A0", "A1"),
                      paste0("updated", seq_along(updated)), "B", "Y")
   result
 }
+
+# Keep the 2 x 2 table in chronological treatment order, including empty cells.
+history_code <- function(d) 1L + 2L * d$A0 + d$A1
+
+count_histories <- function(code) {
+  stats::setNames(tabulate(code, nbins = 4L), c("00", "01", "10", "11"))
+}
+
+# Validate the complete ID roster before indexing any subject-level vector.
+weight_object_index <- function(weights, ids, fields) {
+  required <- c("id", fields)
+  if (!is.list(weights) ||
+      any(vapply(required, function(x) sum(names(weights) %in% x), integer(1)) != 1L)) {
+    stop("A longwr_weights object must contain exactly one of each field: ",
+         paste(required, collapse = " and "), ".")
+  }
+  keys <- validate_ids(weights[["id"]])
+  if (is.numeric(ids) != is.numeric(keys)) {
+    numeric_ids <- if (is.numeric(ids)) ids else keys
+    if (any(as.numeric(as.character(numeric_ids)) != numeric_ids))
+      stop("Mixed numeric and character IDs require lossless text labels.")
+  }
+  index <- match(ids, keys)
+  if (length(keys) != length(ids) || anyNA(index) || anyDuplicated(index))
+    stop("Weight object IDs must match all data IDs exactly once.")
+  index
+}
