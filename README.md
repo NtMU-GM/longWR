@@ -4,7 +4,8 @@ longWR is an R package in development for estimating the marginal win ratio
 comparing always-treated (11) and never-treated (00) regimes with two binary
 treatment decisions.
 
-**Current status.** Phases 0–4 are complete in this checkout.
+**Current status.** This development checkpoint includes Phases 0–4.
+Release preparation is pending.
 `longwr_simulate()` generates synthetic two-decision data with known
 treatment probabilities. `longwr_weights()` fits both treatment models on
 the full cohort. `longwr_estimate()` then compares the observed 11 and 00
@@ -15,7 +16,9 @@ identification assumptions and remaining validation milestones.
 
 ## Run the longitudinal analysis
 
-Install this checkout using the local commands below, then run:
+Install the development checkpoint from GitHub with
+`remotes::install_github("NtMU-GM/longWR")`, or install a local checkout
+using the commands below. Then run:
 
 ```r
 library(longWR)
@@ -45,8 +48,9 @@ within each prior treatment group. The final 11 versus 00 comparison
 assesses baseline covariates and reports each group's difference from the
 full baseline cohort. Diagnostic cutoffs flag observations for inspection.
 
-The [published checkpoint](https://github.com/NtMU-GM/longWR/tree/ffd69850f28214ee8f83da37af7a6fe2623389a2)
-contains Phase 1. Its supplied-weight example returns a win ratio of 4.
+The supplied-weight example in the
+[earlier Phase 1 checkpoint](https://github.com/NtMU-GM/longWR/tree/ffd69850f28214ee8f83da37af7a6fe2623389a2)
+returns a win ratio of 4.
 
 ## Monte Carlo validation
 

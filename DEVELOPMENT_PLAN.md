@@ -82,3 +82,10 @@ The Phase 4 source and installed suites each passed 598 expectations.
 The macOS arm64 CRAN-style check reported zero errors, zero warnings,
 and two external check notes. A clean repeat of the full experiment
 reproduced the complete saved result.
+
+## Phase 0–4 checkpoint · November 30, 2026
+
+Checkpoint target is the existing public [longWR repository](https://github.com/NtMU-GM/longWR)
+on main. The pre-push audit verified the three unpublished implementation
+commits, the archived study, and the complete 598-expectation source suite.
+Phase 5 release preparation remains pending.

@@ -347,3 +347,21 @@ implementation is pending.
   warned about the testthat build version under R 4.4.1. The final
   macOS arm64 R CMD check --as-cran had zero errors, zero warnings,
   and two notes for CRAN incoming and external clock verification.
+
+### Phase 0–4 GitHub checkpoint · November 30, 2026
+
+The maintainer authorized publishing the completed development checkpoint to
+the existing public repository. Codex (GPT-6.2-sol) fetched origin/main
+and verified it was an ancestor of local main. The audit covered the three
+unpublished implementation commits and 63 changed file versions, including
+the serialized synthetic study object and figure metadata. It found no
+credential patterns, personal filesystem paths, tracked local R libraries,
+or build and check artifacts. The study session log retains standard macOS
+BLAS and LAPACK paths as environment provenance.
+
+The full source suite passed 598 expectations with zero failures, test
+warnings, or skips. R 4.4.1 separately reported the existing testthat
+build-version warning. The archived study audit verified all 32,000
+estimates and recomputed the metrics for all 64 cells. This checkpoint
+updates documentation and reuses the verified Phase 4 study and CRAN-style
+check. The Phase 4 check had zero errors, zero warnings, and two notes.
