@@ -365,3 +365,42 @@ build-version warning. The archived study audit verified all 32,000
 estimates and recomputed the metrics for all 64 cells. This checkpoint
 updates documentation and reuses the verified Phase 4 study and CRAN-style
 check. The Phase 4 check had zero errors, zero warnings, and two notes.
+
+## Phase 5 · Case-deletion sensitivity
+
+The maintainer approved Option B and asked Codex (GPT-6.2-sol) to implement
+separate fixed-weight and refitted-weight deletions without changing the
+estimand or committing the work. The Phase 5 decision document defined the
+method, output and acceptance checks. The local implementation started from
+`807565d` and retained the existing schema, weight fit and pair estimator.
+
+- Added `longwr_sensitivity()` for full-cohort and selected-ID scans. The
+  function aligns the original weights by ID, starts each deletion from
+  the original cohort, and refits both models on all remaining subjects.
+  It retains the two estimate statuses and reasons plus the refit diagnostics.
+  Log changes, ranks and crossings require the relevant usable estimates.
+- Verified hand-calculated fixed weights and replicated one refit with
+  independent logistic fits and explicit pair enumeration. Tests cover ID
+  alignment, custom column mappings, switchers, empty regimes, failed
+  fits, zero, infinite and undefined WRs, ties in rank, and strict crossings.
+- Sourced the implementation at `807565d` separately and ran a manual
+  deletion loop for the 1,000-subject poor-overlap cohort at seed 615.
+  Original WR was 1.632667403011. Fixed and refitted WRs were respectively
+  1.415843312001 and 1.447949182588 for ID 10, 1.533751998655 and
+  1.577854400428 for ID 372, and 1.632667403011 and 1.666279916003
+  for ID 552. Both WR vectors and the estimate and fit statuses matched
+  exactly across the full scan. The refitted range was 1.447949 to 1.666280.
+  All 268 switchers kept the original fixed-weight WR. The largest difference
+  between refitted values for the three IDs after row reversal and ID matching
+  was 8.22e-15. The full scan took 10.483 s and the three-ID call took 0.046 s
+  on macOS arm64 with R 4.4.1.
+- WeightIt 1.6.0 matched individual refitted weights for the three IDs
+  within 9.33e-15 relative difference. Using those weights, WINS 1.5.1
+  matched the fixed and refitted WRs within 2.91e-14 absolute difference.
+- The source and installed test suites each passed 683 expectations,
+  including 85 for sensitivity. There were zero failures, test warnings
+  or skips. R separately reported the existing testthat build-version
+  warning. `R CMD check --no-manual` returned Status OK and ran the new help
+  examples. Repository indexes were inaccessible during the dependency check,
+  which completed with local dependencies. The full vignette and human
+  review are pending.

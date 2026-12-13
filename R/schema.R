@@ -67,13 +67,19 @@ weight_object_index <- function(weights, ids, fields) {
          paste(required, collapse = " and "), ".")
   }
   keys <- validate_ids(weights[["id"]])
+  index <- match_subject_ids(ids, keys)
+  if (length(keys) != length(ids) || anyNA(index) || anyDuplicated(index))
+    stop("Weight object IDs must match all data IDs exactly once.")
+  index
+}
+
+# R matches mixed character and numeric IDs through their text labels.
+# Check round-trip precision before allowing that conversion.
+match_subject_ids <- function(ids, keys) {
   if (is.numeric(ids) != is.numeric(keys)) {
     numeric_ids <- if (is.numeric(ids)) ids else keys
     if (any(as.numeric(as.character(numeric_ids)) != numeric_ids))
       stop("Mixed numeric and character IDs require lossless text labels.")
   }
-  index <- match(ids, keys)
-  if (length(keys) != length(ids) || anyNA(index) || anyDuplicated(index))
-    stop("Weight object IDs must match all data IDs exactly once.")
-  index
+  match(ids, keys)
 }
