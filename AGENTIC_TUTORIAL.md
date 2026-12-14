@@ -310,3 +310,19 @@ pairwise comparisons of order O(n11 × n00) each. The pilot attributed
 about 88% of sampled time to the direct estimator. Only one cohort is
 kept at a time, along with a growing fixed-width result table. The
 study, images, and results are excluded from the package archive.
+
+## Phase 5 · Reproduce the case-deletion example
+
+Build and install the candidate as described in the README. Open
+`vignette("case-deletion", package = "longWR")` and reproduce the three
+selected deletions before requesting a full scan. ID 552 is a check on the
+distinction between fitting weights and contributing outcome pairs. Its
+fixed-weight WR equals the original exactly, and its refitted WR is 1.666280.
+Read each row's fit reason alongside its two estimate statuses.
+
+For an independent check, put WeightIt, BuyseTest, cobalt and WINS on the
+library path and run `Rscript --vanilla inst/examples/compare-sensitivity.R`
+from the checkout. The script fits WeightIt with the input order reversed,
+matches weights by ID and verifies the original WR and the two within-history
+SMDs. The vignette pairs its saved results with live longWR calculations so
+the separate comparison packages are optional when reading the worked example.

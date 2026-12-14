@@ -1,91 +1,104 @@
 # longWR
 
-longWR is an R package in development for estimating the marginal win ratio
-comparing always-treated (11) and never-treated (00) regimes with two binary
-treatment decisions.
+longWR is an R package for observational researchers and biostatisticians
+comparing two sustained treatment strategies with a binary adverse event and a
+functional score. It fits sequential inverse probability weights on subjects
+from all four treatment histories, then estimates a marginal win ratio (WR)
+comparing always treated (11) with never treated (00). A lower adverse-event
+indicator wins first. A higher score breaks event ties.
 
-**Current status.** This development checkpoint includes Phases 0–4.
-Release preparation is pending.
-`longwr_simulate()` generates synthetic two-decision data with known
-treatment probabilities. `longwr_weights()` fits both treatment models on
-the full cohort. `longwr_estimate()` then compares the observed 11 and 00
-groups using those weights or unit weights. It prioritizes a lower binary
-adverse event and uses a higher numeric score to break ties. See the
-[SPEC.md](SPEC.md) and [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for the
-identification assumptions and remaining validation milestones.
+This development checkpoint includes the Phase 5 case-deletion analysis.
+The English vignette follows a subject who
+contributes zero outcome pairs but changes the WR through the fitted weights.
+See the [worked vignette](vignettes/case-deletion.Rmd) and the
+[identification assumptions](SPEC.md).
 
-## Run the longitudinal analysis
+## Install from GitHub
 
-Install the development checkpoint from GitHub with
-`remotes::install_github("NtMU-GM/longWR")`, or install a local checkout
-using the commands below. Then run:
+Install any missing build tools with
+`install.packages(c("remotes", "knitr", "rmarkdown"))` and make sure
+Pandoc is available. Run this command in R to include the rendered vignette.
+
+```r
+remotes::install_github("NtMU-GM/longWR", ref = "main", build_vignettes = TRUE, upgrade = "never")
+```
+
+Open the worked example with `vignette("case-deletion", package = "longWR")`.
+
+## Install from a local checkout
+
+From the repository root, use a project library and build the source archive
+to include the rendered vignette. The build uses R, knitr, rmarkdown and
+Pandoc. Install any missing R build packages with
+`install.packages(c("knitr", "rmarkdown"))` in the same library.
+
+```sh
+export R_LIBS_USER="$PWD/.r-library"
+mkdir -p "$R_LIBS_USER"
+R CMD build .
+R CMD INSTALL --install-tests -l "$R_LIBS_USER" longWR_0.1.0.9000.tar.gz
+R
+```
+
+## Example 1 · Which subjects change the weighted WR?
 
 ```r
 library(longWR)
-d <- longwr_simulate(n = 400, scenario = "feedback", seed = 42)
+d <- longwr_simulate(n = 1000, scenario = "poor_overlap", seed = 615)
 w <- longwr_weights(d)
 w$history_counts
-w$status
-w$warnings
-longwr_estimate(d)
-longwr_estimate(d, w)
+w[c("status", "reason")]
+longwr_estimate(d, w)[c("wr", "p_win", "p_loss", "p_tie")]
 
 dg <- longwr_diagnostics(d, w)
-dg$history_counts
-subset(dg$weight_summary, weighting == "w")
-dg$flags
-plot_longwr(dg, view = "balance")
-plot_longwr(dg, view = "overlap")
-plot_longwr(dg, view = "weights")
+subset(dg$weight_summary, weighting == "w" & history %in% c("11", "00"),
+       select = c(history, n, ess))
+s <- longwr_sensitivity(d, ids = c(10, 372, 552))
+s$cases[c("id", "history", "n_pairs", "wr_fixed", "wr_refit", "fit_status")]
 ```
 
-Review the weight status, warnings, and stage summaries before interpreting
-the weighted result. A causal interpretation requires valid treatment
-probabilities, sequential exchangeability, consistency and positivity.
-The unit-weight comparison describes the observed adherers. Balance is
-assessed at each treatment decision and, at the second decision, separately
-within each prior treatment group. The final 11 versus 00 comparison
-assesses baseline covariates and reports each group's difference from the
-full baseline cohort. Diagnostic cutoffs flag observations for inspection.
+All four histories contribute to both treatment models. Only 11 and 00
+subjects contribute outcome pairs. Deleting ID 552 (history 10) keeps the
+original fixed-weight WR of 1.632667 and changes the refitted WR to 1.666280.
+The vignette shows how to interpret this alongside the second-stage balance
+within each prior treatment group and the model's overlap warning.
+Use `plot_longwr(dg, "balance")`, `"overlap"` or `"weights"` to inspect
+the diagnostics graphically. For a hand-calculated WR of 4 with supplied
+weights, run `example(longwr_estimate)` or see the [estimator example](man/longwr_estimate.Rd).
 
-The supplied-weight example in the
-[earlier Phase 1 checkpoint](https://github.com/NtMU-GM/longWR/tree/ffd69850f28214ee8f83da37af7a6fe2623389a2)
-returns a win ratio of 4.
-
-## Monte Carlo validation
+## Example 2 · Compare four estimators in a small simulation
 
 ```r
+library(longWR)
 v <- longwr_validate(scenarios = "feedback", n = c(200, 500), reps = 5,
                      truth_pairs = 10000, seed = 615)
 v$truth
-v$summary
-plot_longwr(v, "performance", metric = "bias")  # requires ggplot2
+v$summary[c("n", "estimator", "n_valid", "bias", "rmse")]
+if (requireNamespace("ggplot2", quietly = TRUE))
+  plot_longwr(v, "performance", metric = "bias")
 ```
 
-The validation compares unadjusted, oracle IPTW, sequential IPTW, and IPTW
-omitting L1 on the same cohorts. The final study used 500 cohorts in each
-of 16 scenario and sample-size cells and one million independent
-interventional pairs for each distinct reference distribution. The study
-directory contains the full replicate results, status counts, figures, and
-reproduction commands. See [Phase 4 study](study/phase4/README.md).
+The validation compares unadjusted WR, oracle IPTW, estimated sequential
+IPTW, and IPTW omitting L1 on the same cohorts. The final Phase 4 study used
+500 cohorts in each of 16 scenario and sample-size cells and one million
+independent interventional pairs per reference distribution. Its
+[study report](study/phase4/README.md) links the results, figures and
+reproduction commands.
 
-## Local smoke test
+## Verification and release status
 
-Run from the repository root.
+The Phase 5 implementation suite passed 683 expectations, including 85 for
+case deletion. Both README examples and the vignette ran against a clean
+installation of version `0.1.0.9000` on macOS arm64 with R 4.4.1.
+`R CMD check --no-manual` passed on the source archive. On the vignette
+cohort, WeightIt reproduced the individual
+cumulative weights, BuyseTest and WINS reproduced the original WR, and cobalt
+reproduced both within-history SMDs. The
+[comparison script](inst/examples/compare-sensitivity.R) prints the results
+and versions. It requires WeightIt, BuyseTest, cobalt and WINS. To run the
+tests after a local installation with `--install-tests`, make testthat, WeightIt and WINS
+available on the R library path and run
+`testthat::test_package("longWR", stop_on_failure = TRUE)`.
 
-```sh
-mkdir -p .r-library
-R_LIBS_USER="$PWD/.r-library" R CMD INSTALL --install-tests .
-R_LIBS_USER="$PWD/.r-library" Rscript --vanilla -e 'library(longWR); print(packageVersion("longWR"))'
-```
-
-To run the installed tests, install `testthat` in the project library if it
-is missing, then run the smoke test.
-
-```sh
-R_LIBS_USER="$PWD/.r-library" Rscript --vanilla -e 'if (!requireNamespace("testthat", quietly = TRUE)) install.packages("testthat", repos = "https://cloud.r-project.org")'
-R_LIBS_USER="$PWD/.r-library" Rscript --vanilla -e 'testthat::test_package("longWR", stop_on_failure = TRUE)'
-```
-
-Mingyuan Kang maintains longWR. The development version is `0.1.0.9000`.
-The project uses the [GNU General Public License, version 3](LICENSE).
+Mingyuan Kang maintains longWR under the
+[GNU General Public License, version 3](LICENSE).

@@ -404,3 +404,15 @@ method, output and acceptance checks. The local implementation started from
   examples. Repository indexes were inaccessible during the dependency check,
   which completed with local dependencies. The full vignette and human
   review are pending.
+
+## Phase 5 · Case-deletion vignette
+
+At the maintainer's request, Codex built an English vignette showing why
+deleting a subject with zero outcome pairs can change the refitted WR.
+On the same cohort, WeightIt reproduced all 1,000 cumulative weights,
+BuyseTest and WINS reproduced the original WR, and cobalt reproduced both
+within-history SMDs. Codex reran the comparison script and reproduced
+the saved CSV exactly. Both README examples and the vignette ran against
+a clean installation. All 683 test expectations passed, and
+`R CMD check --no-manual` returned OK. These checks were performed by
+Codex. Independent human verification has not been reported.

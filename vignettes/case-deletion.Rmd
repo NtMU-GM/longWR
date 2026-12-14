@@ -1,0 +1,224 @@
+---
+title: "How can a subject with zero outcome pairs change the weighted win ratio?"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{How can a subject with zero outcome pairs change the weighted win ratio?}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+fmt <- function(x, digits) formatC(x, format = "f", digits = digits)
+```
+
+A subject who switches treatment helps determine how much the sustained-treatment
+subjects count. We can see that distinction by deleting the same subject twice,
+first keeping the other subjects' weights fixed, then estimating their weights
+again. This example follows three subjects in one simulated cohort with poor
+treatment overlap.
+
+## Who contributes to the comparison?
+
+```{r cohort}
+library(longWR)
+d <- longwr_simulate(n = 1000, scenario = "poor_overlap", seed = 615)
+w <- longwr_weights(d)
+est <- longwr_estimate(d, w)
+dg <- longwr_diagnostics(d, w)
+```
+
+Both logistic regressions use all 1,000 subjects. The first fits `A0 ~ L0`;
+the second fits `A1 ~ A0 + L0 + L1`, where the updated covariate `L1` is
+measured between decisions. Each subject's cumulative weight is
+\(1/(q_0 q_1)\), where each \(q_t\) is the fitted probability of the decision
+that subject actually made. The simulator also returns the known treatment
+probabilities. Here we use the fitted ones throughout.
+
+```{r history-table, echo=FALSE}
+counts <- dg$history_counts
+knitr::kable(data.frame(History = counts$history, Subjects = counts$n,
+                        `Outcome pairs per subject` =
+                          ifelse(counts$history == "00", est$n_11,
+                                 ifelse(counts$history == "11", est$n_00, 0)),
+                        check.names = FALSE))
+```
+
+The outcome comparison pairs each 11 subject with each 00 subject. From the
+perspective of 11, a lower binary adverse-event indicator `B` wins. If `B` is
+equal, a higher functional score `Y` wins. Exact equality on both endpoints is
+a tie. Each pair counts in proportion to the product of its two weights.
+Win, loss and tie probabilities divide each category's weight by the total
+pair weight. Dividing the win probability by the loss probability gives the WR.
+
+Among `r format(est$n_pairs, big.mark = ",")` pairs, the weighted probabilities
+of a win, loss and tie are `r fmt(est$p_win, 6)`, `r fmt(est$p_loss, 6)` and
+`r fmt(est$p_tie, 6)`. The original weighted WR is **`r fmt(est$wr, 12)`**.
+Its target compares outcomes of independently drawn subjects under sustained
+11 and 00 in the baseline population. A causal interpretation requires complete
+outcomes, consistency, no interference, sequential exchangeability, positivity
+and correctly specified treatment probabilities.
+
+## Where does weighting leave little information?
+
+```{r ess}
+subset(dg$weight_summary, weighting == "w" & history %in% c("00", "11"),
+       select = c(history, n, ess, max))
+```
+
+The 00 group has `r est$n_00` subjects, but its cumulative weights give an
+effective sample size (ESS) of only
+`r fmt(subset(dg$weight_summary, weighting == "w" & history == "00")$ess, 1)`.
+ESS is \((\sum w)^2 / \sum w^2\). A few subjects carry a large share of
+the 00 group's pair weight.
+
+At the second decision, compare `L1` between `A1 = 1` and `A1 = 0`. The
+signed standardized mean difference (SMD) divides their cumulative-weighted
+mean difference by \(\sqrt{(s_1^2+s_0^2)/2}\), using the two **unweighted**
+arm variances in that comparison. Compute a pooled comparison as a check on
+what we would see if we ignored the first decision.
+
+```{r balance}
+iptw <- w$w[match(d$id, w$id)]
+treated <- d$A1 == 1
+pooled_mean_diff <- weighted.mean(d$L1[treated], iptw[treated]) -
+                    weighted.mean(d$L1[!treated], iptw[!treated])
+pooled_sd <- sqrt((var(d$L1[treated]) + var(d$L1[!treated])) / 2)
+strata <- subset(dg$balance, stage == "t1" & covariate == "L1" & weighting == "w")
+```
+
+```{r balance-table, echo=FALSE}
+smd <- c(pooled_mean_diff / pooled_sd, strata$smd)
+knitr::kable(data.frame(Comparison = c("Pooled across A0", strata$stratum),
+                        `L1 SMD (A1=1 minus A1=0)` = sprintf("%+.3f", smd),
+                        check.names = FALSE))
+```
+
+The pooled value is close to zero. Within `A0 = 0`, subjects treated at the
+second decision still have higher weighted mean `L1`. Within `A0 = 1`, they
+have lower weighted mean `L1`. Pooling conceals those opposite directions.
+Inspect balance separately at each prior history. Comparing `L1` between
+final regimes 11 and 00 answers a different question because `A0` can itself
+change `L1`.
+
+## What changes when one subject leaves?
+
+```{r selected}
+sens <- longwr_sensitivity(d, ids = c(10, 372, 552))
+cases <- sens$cases
+```
+
+Each row starts again from the original cohort. The fixed-weight WR keeps the
+surviving subjects' original weights matched by ID. The refitted WR fits both
+logistic models anew on all 999 remaining subjects, then compares the remaining
+11 and 00 outcomes.
+
+```{r cases-table, echo=FALSE}
+knitr::kable(data.frame(ID = cases$id, History = cases$history,
+                        `Original pairs` = cases$n_pairs, Weight = fmt(cases$weight, 2),
+                        `Fixed WR` = fmt(cases$wr_fixed, 6),
+                        `Refitted WR` = fmt(cases$wr_refit, 6),
+                        `Fit status` = cases$fit_status, `WR status (refit)` = cases$refit_status,
+                        check.names = FALSE))
+```
+
+**ID 552 changed other subjects' weights.** This subject followed history 10,
+so deletion removed zero outcome pairs and the fixed WR stayed exactly at the
+original value. ID 552 was the only subject with a fitted probability below
+0.01 for the observed second decision. Removing that observation changes the
+treatment model fits and hence the weights assigned to the same 11-versus-00
+pairs. The refitted WR increased by
+**`r fmt(100 * expm1(cases$delta_refit[cases$id == 552]), 2)`%**. When
+reviewing a subject with an unusual treatment decision, inspect their fitted
+probabilities even if they have no outcome pairs.
+
+```{r largest-weight, include=FALSE}
+largest_id <- w$id[which.max(w$w)]
+always <- d$A0 == 1 & d$A1 == 1
+win_share <- function(id) {
+  control <- d[d$id == id, ]
+  wins <- d$B[always] < control$B |
+          (d$B[always] == control$B & d$Y[always] > control$Y)
+  weighted.mean(wins, iptw[always])
+}
+```
+
+**The largest weight did not identify the largest change among these cases.**
+ID `r largest_id` had the largest weight in the whole cohort. Yet deleting
+ID 10 moved both WRs farther from the original. Each supplied exactly
+`r est$n_11` control-side pairs. Weighting their 11 opponents by their original
+weights, 11 won `r fmt(100 * win_share(10), 1)`% of its comparisons against
+ID 10 and `r fmt(100 * win_share(372), 1)`% against ID 372. Removing a
+control affects the ratio through *which* wins and losses disappear as well as
+their total weight. Review the endpoint values and the two deletion WRs
+alongside unusually large weights.
+
+```{r reasons}
+unique(cases[c("fit_status", "fit_reason", "refit_status")])
+```
+
+For IDs 10 and 372, `fit_status = "warning"` and `fit_reason` report one
+realized second-stage probability below 0.01. The weights were finite and the
+WR calculation returned `refit_status = "ok"`. After deleting 552 the fit
+status was `ok`. Read the fit and estimate statuses together. If a deletion
+fails, its row remains available with the corresponding reason.
+
+These are changes in this cohort's estimate under two deletion procedures.
+They can guide review of overlap, treatment coding and outcome records.
+They do not supply a confidence interval or a criterion for excluding a
+subject. To rank all subjects, run the full scan separately. It refits both
+models for every deletion.
+
+```{r full-scan, eval=FALSE}
+all_cases <- longwr_sensitivity(d)$cases
+head(all_cases[order(all_cases$rank), c("id", "history", "n_pairs", "wr_refit", "rank")])
+```
+
+## Can other software reproduce these numbers?
+
+The table pairs live longWR results with a saved, independently computed
+comparison on this same cohort. WeightIt fit the two formulas above on all
+1,000 rows in reverse order with `method = "glm"` and `stabilize = FALSE`.
+We matched every cumulative weight back by subject ID. BuyseTest used those
+weights for 00 controls and 11 treated subjects, with `B` first, a zero margin
+on `Y` and no half credit for ties. cobalt used the same weights and pooled
+unweighted SD separately within each first-treatment stratum.
+
+```{r comparison-table, echo=FALSE}
+ref <- read.csv(system.file("extdata", "phase5-comparison.csv", package = "longWR"))
+within_smd <- strata$smd[match(c("A0=0", "A0=1"), strata$stratum)]
+live <- c(est$p_win, est$p_loss, est$p_tie, est$wr, within_smd, est$wr)
+external <- with(ref, c(favorable, unfavorable, neutral, winRatio, smd_A0_0, smd_A0_1, wins_wr))
+stopifnot(max(abs(live - external)) < 1e-10, ref$n_weights == nrow(d))
+knitr::kable(data.frame(Quantity = c("Win probability", "Loss probability", "Tie probability",
+                                      "WR", "L1 SMD within A0=0", "L1 SMD within A0=1", "WR"),
+                        longWR = fmt(live, 9), `Other package` = fmt(external, 9),
+                        Source = c(rep("BuyseTest", 4), "cobalt", "cobalt", "WINS"),
+                        check.names = FALSE))
+```
+
+Across `r ref$n_weights` individual weights, the largest absolute difference
+between WeightIt and longWR was `r format(ref$max_abs_weight_diff, digits = 3)`
+(largest relative difference `r format(ref$max_rel_weight_diff, digits = 3)`).
+WINS also reproduced the original weighted WR when supplied the same weights,
+hierarchy and treatment-arm order. An earlier implementation check compared
+WINS with the three deletion results. The table above uses the original cohort.
+
+causalWins documents matching, distributional regression forests and efficient
+influence-function methods for a different causal win comparison. Its
+individual-level pairing target differs from the independent marginal draws
+used here. This is a documentation comparison only. The workflow that longWR
+adds here links full-cohort weight fitting to history-specific balance and to
+the fixed and refitted effect of each case deletion.
+[causalWins vignette](https://cran.r-project.org/web/packages/causalWins/vignettes/vignette_winRatio.html)
+
+To reproduce the external columns, install the comparison packages in a
+separate R library and run the following command from the checkout with the
+candidate longWR on the library path. The script checks agreement before
+printing its results. The snapshot used R `r ref$R`, longWR `r ref$longWR`,
+WeightIt `r ref$WeightIt`, BuyseTest `r ref$BuyseTest`, cobalt `r ref$cobalt`
+and WINS `r ref$WINS`.
+
+```sh
+Rscript --vanilla inst/examples/compare-sensitivity.R
+```
