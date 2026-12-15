@@ -7,9 +7,13 @@ from all four treatment histories, then estimates a marginal win ratio (WR)
 comparing always treated (11) with never treated (00). A lower adverse-event
 indicator wins first. A higher score breaks event ties.
 
-This development checkpoint includes the Phase 5 case-deletion analysis.
-The English vignette follows a subject who
-contributes zero outcome pairs but changes the WR through the fitted weights.
+In a simulated cohort with poor overlap, the ten largest weights and the
+ten largest absolute changes in log WR after refitting identified only
+four subjects in common. Subject 552 contributed zero outcome pairs, yet deleting that
+subject and refitting the treatment models raised the WR by 2.06%.
+
+![Case deletion in 1,000 simulated subjects. The scatterplot compares weight and absolute log WR change. The connected dots show fixed and refitted changes for five cases selected after the scan.](study/phase5/overview.png)
+
 See the [worked vignette](vignettes/case-deletion.Rmd) and the
 [identification assumptions](SPEC.md).
 
@@ -62,6 +66,11 @@ subjects contribute outcome pairs. Deleting ID 552 (history 10) keeps the
 original fixed-weight WR of 1.632667 and changes the refitted WR to 1.666280.
 The vignette shows how to interpret this alongside the second-stage balance
 within each prior treatment group and the model's overlap warning.
+To regenerate all three figures, run `Rscript --vanilla study/phase5/figures.R`
+from the repository root with this checkout installed and ggplot2 available.
+The [figure script](study/phase5/figures.R) runs the full scan once and
+prints both top-ten lists and their intersection.
+
 Use `plot_longwr(dg, "balance")`, `"overlap"` or `"weights"` to inspect
 the diagnostics graphically. For a hand-calculated WR of 4 with supplied
 weights, run `example(longwr_estimate)` or see the [estimator example](man/longwr_estimate.Rd).

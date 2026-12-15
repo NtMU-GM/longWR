@@ -7,6 +7,22 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+<style>
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+}
+.figcaption {
+  color: #415769;
+  font-size: 0.95em;
+  margin-bottom: 1em;
+}
+</style>
+
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 fmt <- function(x, digits) formatC(x, format = "f", digits = digits)
@@ -15,8 +31,10 @@ fmt <- function(x, digits) formatC(x, format = "f", digits = digits)
 A subject who switches treatment helps determine how much the sustained-treatment
 subjects count. We can see that distinction by deleting the same subject twice,
 first keeping the other subjects' weights fixed, then estimating their weights
-again. This example follows three subjects in one simulated cohort with poor
-treatment overlap.
+again. We start with three subjects in one simulated cohort with poor
+treatment overlap. The figures use the full scan of that cohort. We selected
+the labelled subjects after inspecting the results to illustrate different
+ways a deletion can affect the estimate.
 
 ## Who contributes to the comparison?
 
@@ -163,11 +181,47 @@ WR calculation returned `refit_status = "ok"`. After deleting 552 the fit
 status was `ok`. Read the fit and estimate statuses together. If a deletion
 fails, its row remains available with the corresponding reason.
 
-These are changes in this cohort's estimate under two deletion procedures.
-They can guide review of overlap, treatment coding and outcome records.
-They do not supply a confidence interval or a criterion for excluding a
-subject. To rank all subjects, run the full scan separately. It refits both
-models for every deletion.
+Across the full scan, all 1,000 refitted WRs were finite (1.447949 to
+1.666280). The same warning appeared in 999 overlapping samples. Checking
+the fitted probabilities in each refit traced every warning to **one
+subject**, ID 552. The fitted probability of that subject's observed
+second decision was `r fmt(w$q1[w$id == 552], 6)` originally and ranged
+from 0.008729 to 0.009760 across refits retaining that subject.
+
+## Would a review of the largest weights find the same subjects?
+
+![Original cumulative weights and absolute changes in log WR after refitting. ID 724 ranks 124th by weight and tenth by change.](figures/weight-sensitivity.png)
+
+Only four subjects (10, 372, 552 and 927) appear in both top-ten lists.
+Reviewing only the largest weights would miss ID 724. The log weight axis
+and square-root spacing on the vertical axis spread out the dense region
+near zero. Tick labels show the original values.
+
+We ranked the original weights and `abs(delta_refit)` separately, from
+largest to smallest, before rounding. Equal values share a rank and are
+listed in ascending ID order. The figure script stops if a tie spans tenth
+and eleventh place. Neither ranking had a tie at that boundary.
+
+## Which changes come from refitting?
+
+![Fixed and refitted log WR changes for five selected subjects. ID 552 has zero fixed change. For ID 957 the two changes have opposite signs, but both WRs exceed one.](figures/fixed-refitted.png)
+
+The open circle shows what changes when the subject's pairs are removed
+and the other weights stay fixed. The diamond also accounts for changes in
+both treatment models. The segment between them isolates the change from
+refitting on the same reduced cohort. For ID 552 the entire change comes
+from refitting. For ID 957 the fixed WR (1.632454) is slightly below the
+original and the refitted WR (1.654690) is above it. Both still favor 11.
+
+Positions show signed differences from the original natural log WR. The
+right column converts the refitted difference to a percentage change in the
+WR using `100 * expm1(delta_refit)`. These examples describe this simulated
+cohort. They can motivate review of overlap, treatment coding and outcome
+records. They do not quantify sampling uncertainty or justify automatic
+exclusion of a subject.
+
+The vignette uses precomputed figures. To rank all subjects yourself, run
+the following separately. It refits both models for every deletion.
 
 ```{r full-scan, eval=FALSE}
 all_cases <- longwr_sensitivity(d)$cases
@@ -210,7 +264,7 @@ individual-level pairing target differs from the independent marginal draws
 used here. This is a documentation comparison only. The workflow that longWR
 adds here links full-cohort weight fitting to history-specific balance and to
 the fixed and refitted effect of each case deletion.
-[causalWins vignette](https://cran.r-project.org/web/packages/causalWins/vignettes/vignette_winRatio.html)
+[causalWins vignette source](https://github.com/cran/causalWins/blob/master/vignettes/vignette_winRatio.Rmd)
 
 To reproduce the external columns, install the comparison packages in a
 separate R library and run the following command from the checkout with the
