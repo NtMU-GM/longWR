@@ -1,6 +1,8 @@
 ---
 title: "How can a subject with zero outcome pairs change the weighted win ratio?"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    math_method: mathml
 vignette: >
   %\VignetteIndexEntry{How can a subject with zero outcome pairs change the weighted win ratio?}
   %\VignetteEngine{knitr::rmarkdown}
@@ -21,6 +23,15 @@ img {
   font-size: 0.95em;
   margin-bottom: 1em;
 }
+pre code span.co {
+  color: #385668;
+  font-style: normal;
+}
+table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
 </style>
 
 ```{r setup, include=FALSE}
@@ -28,13 +39,13 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 fmt <- function(x, digits) formatC(x, format = "f", digits = digits)
 ```
 
-A subject who switches treatment helps determine how much the sustained-treatment
-subjects count. We can see that distinction by deleting the same subject twice,
-first keeping the other subjects' weights fixed, then estimating their weights
-again. We start with three subjects in one simulated cohort with poor
-treatment overlap. The figures use the full scan of that cohort. We selected
-the labelled subjects after inspecting the results to illustrate different
-ways a deletion can affect the estimate.
+Subject 552 switched treatment and contributed no outcome pairs. Yet deleting
+this subject changed the weighted win ratio (WR). To see why, we compare two
+analyses of the same reduced cohort. One retains the original weights and
+the other refits the treatment models. The examples use simulated data with
+poor overlap. We chose the highlighted subjects after inspecting all 1,000
+deletions to illustrate differences in pair contributions, weight ranks
+and the effect of refitting.
 
 ## Who contributes to the comparison?
 
@@ -46,9 +57,12 @@ est <- longwr_estimate(d, w)
 dg <- longwr_diagnostics(d, w)
 ```
 
-Both logistic regressions use all 1,000 subjects. The first fits `A0 ~ L0`;
-the second fits `A1 ~ A0 + L0 + L1`, where the updated covariate `L1` is
-measured between decisions. Each subject's cumulative weight is
+Both logistic regressions use all 1,000 subjects. The first fits `A0 ~ L0`.
+The second fits `A1 ~ A0 + L0 + L1`. In this simulation, `A0` affects `L1`,
+which in turn predicts `A1` and the terminal outcomes. Including `L1` in
+the second treatment model addresses this time-varying confounding while
+allowing `L1` to evolve under each strategy. Each subject's cumulative
+inverse probability of treatment weight is
 \(1/(q_0 q_1)\), where each \(q_t\) is the fitted probability of the decision
 that subject actually made. The simulator also returns the known treatment
 probabilities. Here we use the fitted ones throughout.
@@ -73,9 +87,16 @@ Among `r format(est$n_pairs, big.mark = ",")` pairs, the weighted probabilities
 of a win, loss and tie are `r fmt(est$p_win, 6)`, `r fmt(est$p_loss, 6)` and
 `r fmt(est$p_tie, 6)`. The original weighted WR is **`r fmt(est$wr, 12)`**.
 Its target compares outcomes of independently drawn subjects under sustained
-11 and 00 in the baseline population. A causal interpretation requires complete
-outcomes, consistency, no interference, sequential exchangeability, positivity
-and correctly specified treatment probabilities.
+11 and 00 in the baseline population. The two draws need not share baseline
+covariates. Without weights the observed groups would give a descriptive
+comparison of adherers.
+
+We assume independent subjects, correct measurement order, complete and
+well-defined endpoints, consistency and no interference. At each decision
+the measured past must suffice to control confounding, and each strategy's
+next action must be possible at histories it can reach. Estimation also
+requires valid treatment probability models. A low fitted probability
+signals limited support. No diagnostic threshold can verify those assumptions.
 
 ## Where does weighting leave little information?
 
@@ -90,7 +111,10 @@ effective sample size (ESS) of only
 ESS is \((\sum w)^2 / \sum w^2\). A few subjects carry a large share of
 the 00 group's pair weight.
 
-At the second decision, compare `L1` between `A1 = 1` and `A1 = 0`. The
+At the first decision, inspect baseline balance before and after weighting
+by \(1/q_0\). At the second, compare baseline and updated covariates between
+`A1 = 1` and `A1 = 0` within each first-treatment group. The balance table
+reports unit, first-stage and cumulative weights. Here we focus on `L1`. The
 signed standardized mean difference (SMD) divides their cumulative-weighted
 mean difference by \(\sqrt{(s_1^2+s_0^2)/2}\), using the two **unweighted**
 arm variances in that comparison. Compute a pooled comparison as a check on
@@ -193,24 +217,39 @@ from 0.008729 to 0.009760 across refits retaining that subject.
 ![Original cumulative weights and absolute changes in log WR after refitting. ID 724 ranks 124th by weight and tenth by change.](figures/weight-sensitivity.png)
 
 Only four subjects (10, 372, 552 and 927) appear in both top-ten lists.
-Reviewing only the largest weights would miss ID 724. The log weight axis
+IDs 76 and 724 rank 107th and 124th by original weight, yet seventh and
+tenth by absolute change after refitting. The log weight axis
 and square-root spacing on the vertical axis spread out the dense region
 near zero. Tick labels show the original values.
 
 We ranked the original weights and `abs(delta_refit)` separately, from
 largest to smallest, before rounding. Equal values share a rank and are
-listed in ascending ID order. The figure script stops if a tie spans tenth
+listed in ascending ID order. Ranks from `longwr_sensitivity(d, ids = ...)`
+apply only to the requested IDs. The figure script stops if a tie spans tenth
 and eleventh place. Neither ranking had a tie at that boundary.
 
 ## Which changes come from refitting?
 
 ![Fixed and refitted log WR changes for five selected subjects. ID 552 has zero fixed change. For ID 957 the two changes have opposite signs, but both WRs exceed one.](figures/fixed-refitted.png)
 
-The open circle shows what changes when the subject's pairs are removed
-and the other weights stay fixed. The diamond also accounts for changes in
-both treatment models. The segment between them isolates the change from
-refitting on the same reduced cohort. For ID 552 the entire change comes
-from refitting. For ID 957 the fixed WR (1.632454) is slightly below the
+Let \(R\) be the original WR, \(F\) the fixed-weight WR and \(G\) the
+refitted WR after the same deletion. For positive, finite estimates with
+WR status `ok`, the signed changes in natural log WR are
+
+| Output | Calculation | Reading the figure |
+|:---|:---|:---|
+| `delta_fixed` | \(\log(F) - \log(R)\) | Open circle. Remove the subject's pairs and retain the other weights. |
+| `delta_refit` | \(\log(G) - \log(R)\) | Diamond. Also refit both treatment models. |
+| `delta_weight` | \(\log(G) - \log(F)\) | Signed step from circle to diamond. Replace weights on the same remaining pairs. |
+
+Thus `delta_refit = delta_fixed + delta_weight`. Each difference requires
+its own two usable WRs. The identity describes a finite-sample change in
+the estimate. It supplies neither a causal mediation effect nor an
+influence function or variance decomposition.
+
+For ID 10, refitting partly offsets the drop caused by removing pairs.
+For ID 552 the entire change comes from refitting.
+For ID 957 the fixed WR (1.632454) is slightly below the
 original and the refitted WR (1.654690) is above it. Both still favor 11.
 
 Positions show signed differences from the original natural log WR. The
@@ -225,7 +264,11 @@ the following separately. It refits both models for every deletion.
 
 ```{r full-scan, eval=FALSE}
 all_cases <- longwr_sensitivity(d)$cases
-head(all_cases[order(all_cases$rank), c("id", "history", "n_pairs", "wr_refit", "rank")])
+table(all_cases$fit_status, all_cases$refit_status)
+range(all_cases$wr_refit)
+top <- subset(all_cases, rank <= 10)
+top[order(top$rank), c("id", "history", "n_pairs", "wr_refit", "rank")]
+intersect(top$id, all_cases$id[rank(-all_cases$weight, ties.method = "min") <= 10])
 ```
 
 ## Can other software reproduce these numbers?
@@ -258,13 +301,13 @@ WINS also reproduced the original weighted WR when supplied the same weights,
 hierarchy and treatment-arm order. An earlier implementation check compared
 WINS with the three deletion results. The table above uses the original cohort.
 
-causalWins documents matching, distributional regression forests and efficient
-influence-function methods for a different causal win comparison. Its
-individual-level pairing target differs from the independent marginal draws
-used here. This is a documentation comparison only. The workflow that longWR
-adds here links full-cohort weight fitting to history-specific balance and to
-the fixed and refitted effect of each case deletion.
-[causalWins vignette source](https://github.com/cran/causalWins/blob/master/vignettes/vignette_winRatio.Rmd)
+The [causalWins vignette](https://github.com/cran/causalWins/blob/master/vignettes/vignette_winRatio.Rmd)
+illustrates nearest-neighbor pairing. In the
+[framework of Even and Josse](https://arxiv.org/abs/2501.16933), one
+target averages comparisons conditional on a common covariate profile.
+Here we compare two independently sampled marginal outcomes. These targets
+can differ even under randomized treatment. We reviewed the documentation
+without running causalWins.
 
 To reproduce the external columns, install the comparison packages in a
 separate R library and run the following command from the checkout with the

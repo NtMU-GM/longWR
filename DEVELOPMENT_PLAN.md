@@ -89,3 +89,13 @@ Checkpoint target is the existing public [longWR repository](https://github.com/
 on main. The pre-push audit verified the three unpublished implementation
 commits, the archived study, and the complete 598-expectation source suite.
 Phase 5 release preparation remains pending.
+
+## Phase 5 development status
+
+The approved case-deletion analysis added a seventh exported function
+(`8012b94`). The worked vignette and software comparisons followed in
+`4952a0b`, and reproducible diagnostic figures in `958a470`. The
+[tutorial](AGENTIC_TUTORIAL.md) and [verification record](AI_USAGE.md)
+describe the documentation candidate and distinguish checks by revision.
+The course distribution path is GitHub. The original CRAN and cross-platform
+goals above remain separate from the checks completed on this candidate.

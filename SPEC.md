@@ -200,11 +200,11 @@ Read this specification and inspect repository/docs. Work incrementally, preserv
 ## 12. References and evidence
 
 - Wang D, Zheng S, Cui Y, He N, Chen T, Huang B (2025; online 2023). Adjusted win ratio using the inverse probability of treatment weighting. *Journal of Biopharmaceutical Statistics*, 35(1), 21--36. https://doi.org/10.1080/10543406.2023.2275759. Foundation for baseline IPTW-adjusted WR, not claimed as the source of a validated longitudinal variance formula.
-- Hernán MA, Robins JM. *Causal Inference: What If*. Chapters 19 and 21 (time-varying treatment and g-methods). https://www.hsph.harvard.edu/miguel-hernan/causal-inference-book/ . Foundation for longitudinal regime identification and IP weighting.
+- Hernán MA, Robins JM. *Causal Inference: What If*. Chapters 19 and 21 (time-varying treatment and g-methods). https://miguelhernan.org/whatifbook . Foundation for longitudinal regime identification and IP weighting.
 - WINS CRAN manual: https://cran.r-project.org/web/packages/WINS/refman/WINS.html . Inspect `win.stat`, `iptw.weight`, `covipcw` and endpoint coding.
 - WeightIt longitudinal vignette: https://ngreifer.github.io/WeightIt/articles/longitudinal-treatments.html ; API: https://ngreifer.github.io/WeightIt/reference/weightitMSM.html .
 - cobalt: https://cran.r-project.org/package=cobalt .
-- causalWins: https://cran.r-project.org/package=causalWins ; vignette: https://cran.r-project.org/web/packages/causalWins/vignettes/vignette_winRatio.html . Review estimands carefully before comparisons.
+- causalWins: https://cran.r-project.org/package=causalWins ; vignette: https://github.com/cran/causalWins/blob/master/vignettes/vignette_winRatio.Rmd . Review estimands carefully before comparisons.
 - BuyseTest: https://cran.r-project.org/package=BuyseTest ; WinRatio: https://cran.r-project.org/package=WinRatio ; winnify: https://cran.r-project.org/package=winnify .
 - CRAN submission checklist: https://cran.r-project.org/web/packages/submission_checklist.html ; policy: https://cran.r-project.org/web/packages/policies.html .
 - Course documents: BIOSTAT 615 Final Project Description and Final Project Checkpoint (Nov 20, 2026); professor's proposal feedback shared Nov 22; original IPTWWinDiag SPEC.md (Oct 26, 2026). Course deadlines and grading criteria are authoritative.
